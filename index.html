@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#050505">
+    <title>Everyday, Unseen — An Interactive Film</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+        background: #050505;
+        color: #f7f7f7;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        background: #050505;
+      }
+
+      button {
+        font: inherit;
+      }
+
+      #theater {
+        display: grid;
+        min-height: 100vh;
+        min-height: 100dvh;
+        place-items: center;
+        background: #050505;
+      }
+
+      #stage {
+        position: relative;
+        width: min(100vw, 177.7778vh);
+        width: min(100vw, 177.7778dvh);
+        aspect-ratio: 16 / 9;
+        container-type: size;
+        overflow: hidden;
+        background: #050505;
+        isolation: isolate;
+        transition: opacity 240ms ease;
+      }
+
+      #stage.is-transitioning {
+        opacity: 0.28;
+      }
+
+      #opening-screen,
+      #opening-image,
+      .opening-shade,
+      #choice-overlay,
+      #play-prompt,
+      #transition-shade {
+        position: absolute;
+        inset: 0;
+      }
+
+      #opening-screen {
+        z-index: 3;
+        overflow: hidden;
+        background: #111;
+      }
+
+      #opening-screen[hidden],
+      #choice-overlay[hidden],
+      #play-prompt[hidden] {
+        display: none;
+      }
+
+      #opening-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .opening-shade {
+        pointer-events: none;
+        background:
+          linear-gradient(180deg, rgba(0, 0, 0, 0.87), rgba(0, 0, 0, 0.65) 48%, rgba(0, 0, 0, 0.12)),
+          linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.1) 60%, rgba(0, 0, 0, 0.65));
+      }
+
+      .film-identity {
+        position: absolute;
+        top: 7.4cqh;
+        left: 6.25%;
+        right: 6.25%;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        font-size: clamp(0.5rem, 0.9cqw, 0.9rem);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .film-identity p {
+        margin: 0;
+      }
+
+      .film-identity p:last-child {
+        color: #d9d9d9;
+      }
+
+      .opening-copy {
+        position: absolute;
+        top: 41.7cqh;
+        left: 6.25%;
+        width: min(62.5cqw, 48rem);
+      }
+
+      .eyebrow {
+        margin: 0 0 2.6cqh;
+        color: #e0e0e0;
+        font-size: clamp(0.5rem, 0.9cqw, 0.92rem);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .opening-copy h1 {
+        margin: 0;
+        font-size: clamp(2rem, 4.9cqw, 7rem);
+        font-weight: 300;
+        letter-spacing: -0.045em;
+        line-height: 1.13;
+      }
+
+      .opening-subtitle {
+        margin: 2.6cqh 0 0;
+        color: #e0e0e0;
+        font-size: clamp(0.6rem, 1.25cqw, 1.5rem);
+        line-height: 1.35;
+      }
+
+      #begin-button {
+        display: flex;
+        width: clamp(7rem, 16.7cqw, 40rem);
+        min-height: clamp(1.7rem, 6.85cqh, 9.25rem);
+        margin-top: 2.6cqh;
+        padding: 0 1.35cqw;
+        align-items: center;
+        justify-content: space-between;
+        border: 0;
+        border-radius: 2px;
+        background: #f7f7f7;
+        color: #0d0d0d;
+        cursor: pointer;
+        font-size: clamp(0.6rem, 1.15cqw, 1.38rem);
+        text-align: left;
+        transition: background 160ms ease, opacity 160ms ease;
+      }
+
+      #begin-button:hover:not(:disabled) {
+        background: #dedede;
+      }
+
+      #begin-button:disabled {
+        cursor: wait;
+        opacity: 0.72;
+      }
+
+      #begin-button:focus-visible,
+      .choice-option:focus-visible,
+      #retry-button:focus-visible,
+      #play-button:focus-visible {
+        outline: 3px solid #e28a19;
+        outline-offset: 4px;
+      }
+
+      .opening-disclaimer {
+        position: absolute;
+        bottom: 6.2%;
+        left: 6.25%;
+        max-width: 75%;
+        margin: 0;
+        color: #c7c7c7;
+        font-size: clamp(0.5rem, 0.75cqw, 0.9rem);
+      }
+
+      #preload-panel {
+        position: absolute;
+        right: 6.25%;
+        bottom: 10%;
+        z-index: 2;
+        width: min(34%, 22rem);
+        text-align: right;
+      }
+
+      #preload-status {
+        min-height: 1.35em;
+        margin: 0;
+        color: #e4e4e4;
+        font-size: clamp(0.5rem, 0.75cqw, 1rem);
+        line-height: 1.35;
+      }
+
+      #preload-status.is-error {
+        color: #ffc078;
+      }
+
+      #preload-bar {
+        width: min(100%, 22rem);
+        height: 3px;
+        margin: 0.45rem 0 0 auto;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.24);
+      }
+
+      #preload-progress {
+        width: 100%;
+        height: 100%;
+        background: #f7f7f7;
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 180ms ease;
+      }
+
+      #retry-button {
+        margin-top: 0.5rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+        font-size: clamp(0.5rem, 0.75cqw, 1rem);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+
+      .preload-deck {
+        position: fixed;
+        z-index: -1;
+        top: 0;
+        left: 0;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .film-clip {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: #050505;
+        object-fit: cover;
+        visibility: hidden;
+      }
+
+      .film-clip.is-active {
+        z-index: 1;
+        visibility: visible;
+        cursor: pointer;
+      }
+
+      #skip-hint {
+        position: absolute;
+        z-index: 2;
+        right: 4%;
+        bottom: 4%;
+        padding: 0.45rem 0.7rem;
+        border: 1px solid rgba(255, 255, 255, 0.38);
+        border-radius: 2px;
+        background: rgba(0, 0, 0, 0.42);
+        color: rgba(255, 255, 255, 0.84);
+        font-size: clamp(0.65rem, 0.85vw, 1rem);
+        pointer-events: none;
+      }
+
+      #choice-overlay {
+        z-index: 4;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        background: linear-gradient(180deg, transparent 28%, rgba(0, 0, 0, 0.16) 50%, rgba(0, 0, 0, 0.62));
+        animation: choice-in 300ms ease-out both;
+      }
+
+      .choice-panel {
+        display: flex;
+        width: 100%;
+        min-height: 35%;
+        padding: 2.7cqh 5.2cqw 3.3cqh;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(0.8rem, 2.5cqw, 2.7rem);
+        background: rgba(20, 20, 20, 0.94);
+        text-align: center;
+      }
+
+      .choice-prompt {
+        width: min(66%, 67rem);
+        margin: 0;
+        color: #f7f7f7;
+        font-size: clamp(0.75rem, 1.875cqw, 2.3rem);
+        font-weight: 400;
+        line-height: 1.35;
+      }
+
+      .choice-options {
+        display: flex;
+        width: min(100%, 41cqw);
+        justify-content: center;
+        gap: clamp(0.5rem, 2.5cqw, 2rem);
+      }
+
+      .choice-option {
+        display: flex;
+        width: min(18.75cqw, 18rem);
+        min-width: 0;
+        min-height: clamp(1.7rem, 7.4cqh, 5.5rem);
+        padding: 0.4rem 0.6rem;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #f7f7f7;
+        border-radius: 2px;
+        background: #050505;
+        color: #fff;
+        cursor: pointer;
+        font-size: clamp(0.6rem, 1.35cqw, 1.6rem);
+        line-height: 1.25;
+        transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+      }
+
+      .choice-option:hover {
+        transform: translateY(-2px);
+      }
+
+      .choice-option.is-primary {
+        background: #fff;
+        color: #0d0d0d;
+      }
+
+      .choice-option.is-primary:hover {
+        background: #dedede;
+      }
+
+      .choice-option.is-secondary:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .choice-options.is-single {
+        width: auto;
+      }
+
+      #choice-overlay.is-single .choice-panel {
+        min-height: 30%;
+      }
+
+      #play-prompt {
+        z-index: 5;
+        display: grid;
+        place-items: center;
+        background: rgba(0, 0, 0, 0.54);
+      }
+
+      #play-button {
+        min-height: 48px;
+        padding: 0.85em 1.5em;
+        border: 1px solid #fff;
+        border-radius: 2px;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        cursor: pointer;
+        font-size: clamp(1rem, 1.4vw, 1.6rem);
+      }
+
+      #transition-shade {
+        z-index: 6;
+        background: #050505;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 240ms ease;
+      }
+
+      #stage.is-transitioning #transition-shade {
+        opacity: 0.55;
+      }
+
+      @keyframes choice-in {
+        from {
+          opacity: 0;
+          transform: translateY(3%);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (orientation: portrait) {
+        #theater {
+          height: 100vh;
+          height: 100dvh;
+        }
+
+        #stage {
+          width: 100vw;
+          height: 100vh;
+          height: 100dvh;
+          aspect-ratio: auto;
+        }
+
+        .film-clip {
+          object-fit: contain;
+        }
+
+        .film-identity {
+          top: max(1.25rem, env(safe-area-inset-top));
+          left: max(1.25rem, env(safe-area-inset-left));
+          right: max(1.25rem, env(safe-area-inset-right));
+          font-size: clamp(0.62rem, 2.2cqw, 0.85rem);
+        }
+
+        .film-identity p:last-child {
+          text-align: right;
+        }
+
+        .opening-copy {
+          top: 29cqh;
+          left: 7%;
+          width: 86%;
+        }
+
+        .eyebrow {
+          margin-bottom: 1.25rem;
+          font-size: clamp(0.7rem, 2.3cqw, 0.9rem);
+        }
+
+        .opening-copy h1 {
+          font-size: clamp(2rem, 10.5cqw, 3.6rem);
+        }
+
+        .opening-subtitle {
+          max-width: 30ch;
+          margin-top: 1.25rem;
+          font-size: clamp(0.95rem, 4cqw, 1.15rem);
+        }
+
+        #begin-button {
+          width: min(100%, 20rem);
+          min-height: 56px;
+          margin-top: 1.5rem;
+          padding: 0 1rem;
+          font-size: 0.95rem;
+        }
+
+        #preload-panel {
+          right: 7%;
+          bottom: max(5rem, calc(env(safe-area-inset-bottom) + 3.5rem));
+          width: 86%;
+          text-align: left;
+        }
+
+        #preload-status,
+        #retry-button {
+          font-size: 0.8rem;
+        }
+
+        #preload-bar {
+          margin-right: 0;
+        }
+
+        #retry-button {
+          display: inline-flex;
+          min-height: 44px;
+          align-items: center;
+        }
+
+        #retry-button[hidden] {
+          display: none;
+        }
+
+        .opening-disclaimer {
+          right: 7%;
+          bottom: max(1.25rem, env(safe-area-inset-bottom));
+          left: 7%;
+          max-width: none;
+          font-size: 0.7rem;
+        }
+
+        .choice-panel {
+          min-height: 0;
+          padding:
+            1.25rem
+            max(1rem, env(safe-area-inset-right))
+            max(1.25rem, env(safe-area-inset-bottom))
+            max(1rem, env(safe-area-inset-left));
+          gap: 1rem;
+        }
+
+        .choice-prompt {
+          width: min(100%, 38rem);
+          font-size: clamp(1rem, 3.8cqw, 1.25rem);
+        }
+
+        .choice-options {
+          width: min(100%, 34rem);
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+
+        .choice-options.is-single {
+          width: min(100%, 34rem);
+        }
+
+        .choice-option {
+          width: 100%;
+          min-height: 52px;
+          padding: 0.75rem 1rem;
+          font-size: 1rem;
+        }
+
+        #skip-hint {
+          right: max(1rem, env(safe-area-inset-right));
+          bottom: max(1rem, env(safe-area-inset-bottom));
+          font-size: 0.75rem;
+        }
+      }
+
+      @media (max-width: 560px) and (orientation: landscape) {
+        .film-identity {
+          top: 7%;
+        }
+
+        .opening-copy {
+          top: 37cqh;
+          width: 82%;
+        }
+
+        .opening-copy h1 {
+          font-size: clamp(1.8rem, 8cqw, 3rem);
+        }
+
+        .opening-disclaimer {
+          max-width: 87%;
+        }
+
+        .choice-panel {
+          min-height: 43%;
+          padding: 4cqh 4cqw 5cqh;
+          gap: 1rem;
+        }
+
+        .choice-prompt {
+          width: 94%;
+          font-size: clamp(0.8rem, 3cqw, 1.2rem);
+        }
+
+        .choice-options {
+          width: 100%;
+          flex-direction: row;
+          gap: 0.5rem;
+        }
+
+        .choice-option {
+          width: 43%;
+          min-height: 44px;
+          padding: 0.3rem;
+          font-size: clamp(0.7rem, 2.5cqw, 0.9rem);
+        }
+
+        #skip-hint {
+          right: 2%;
+          bottom: 2%;
+          font-size: 0.65rem;
+        }
+      }
+
+      @media (pointer: coarse) {
+        #begin-button,
+        #play-button {
+          min-height: 48px;
+        }
+
+        #retry-button,
+        .choice-option {
+          min-height: 48px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="theater" aria-label="Everyday, Unseen interactive film">
+      <section id="stage" aria-live="polite">
+        <section id="opening-screen" aria-labelledby="film-title">
+          <img id="opening-image" src="assets/images/opening-background.png" alt="">
+          <div class="opening-shade"></div>
+          <header class="film-identity">
+            <p>Everyday, Unseen</p>
+            <p>An Interactive Film</p>
+          </header>
+          <div class="opening-copy">
+            <p class="eyebrow">A day with Crohn’s disease</p>
+            <h1 id="film-title">An ordinary day.<br>An unseen story.</h1>
+            <p class="opening-subtitle">See the day through a different lens.</p>
+            <button id="begin-button" type="button" disabled>
+              <span>Preparing the film…</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div id="preload-panel">
+            <div id="preload-status" role="status" aria-live="polite">Loading all 14 video scenes…</div>
+            <div id="preload-bar" role="progressbar" aria-label="Video preload progress" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0">
+              <div id="preload-progress"></div>
+            </div>
+            <button id="retry-button" type="button" hidden>Retry failed videos</button>
+          </div>
+          <p class="opening-disclaimer">A fictional story. Not medical advice. Loads all 14 scenes (~700 MB); Wi-Fi recommended.</p>
+        </section>
+
+        <div id="media-cache" class="preload-deck" aria-hidden="true"></div>
+        <div id="skip-hint" hidden>Tap or click to skip ahead</div>
+        <section id="choice-overlay" aria-label="Scene choice" hidden>
+          <div class="choice-panel">
+            <p id="choice-prompt" class="choice-prompt"></p>
+            <div id="choice-options" class="choice-options"></div>
+          </div>
+        </section>
+        <div id="play-prompt" hidden>
+          <button id="play-button" type="button">Tap to play this scene</button>
+        </div>
+        <div id="transition-shade" aria-hidden="true"></div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      const videoAssetBase = "https://github.com/xiaoyh2003/everyday-unseen-film/releases/download/v1.0.0/";
+      const clips = [
+        { id: "wake-up", source: `${videoAssetBase}wake-up.mp4` },
+        { id: "introduction", source: `${videoAssetBase}introduction.mp4` },
+        { id: "commuting", source: `${videoAssetBase}commuting.mp4` },
+        { id: "bus-mask", source: `${videoAssetBase}bus-mask.mp4` },
+        { id: "guidance", source: `${videoAssetBase}guidance.mp4` },
+        { id: "meal", source: `${videoAssetBase}meal.mp4` },
+        { id: "good-meal", source: `${videoAssetBase}good-meal.mp4` },
+        { id: "flare", source: `${videoAssetBase}flare.mp4` },
+        { id: "social", source: `${videoAssetBase}social.mp4` },
+        { id: "patient-friend", source: `${videoAssetBase}patient-friend.mp4` },
+        { id: "impatient-friend", source: `${videoAssetBase}impatient-friend.mp4` },
+        { id: "ending", source: `${videoAssetBase}ending.mp4` },
+        { id: "no-mask", source: `${videoAssetBase}no-mask.mp4` },
+        { id: "uncomfortable", source: `${videoAssetBase}uncomfortable.mp4` }
+      ];
+
+      const scenes = {
+        introduction: { clip: "introduction", next: "wakeUp", skip: 60 },
+        wakeUp: { clip: "wake-up", choice: "mood", skip: 60 },
+        commuting: { clip: "commuting", choice: "mask", skip: 60 },
+        uncomfortable: { clip: "uncomfortable", next: "ending", skip: 180 },
+        mask: { clip: "bus-mask", next: "guidance", skip: 60 },
+        noMask: { clip: "no-mask", next: "ending", skip: 60 },
+        guidance: { clip: "guidance", next: "meal", skip: 160 },
+        meal: { clip: "meal", choice: "coffee", skip: 5 },
+        goodMeal: { clip: "good-meal", next: "social", skip: 25 },
+        flare: { clip: "flare", next: "ending", skip: 35 },
+        social: { clip: "social", choice: "friends", skip: 45 },
+        patientFriend: { clip: "patient-friend", next: "ending", skip: 35 },
+        impatientFriend: { clip: "impatient-friend", next: "ending", skip: 25 },
+        ending: { clip: "ending", choice: "restart" }
+      };
+
+      const choices = {
+        mood: {
+          prompt: "How do you feel today?",
+          options: [
+            { label: "comfortable", route: "commuting", style: "primary" },
+            { label: "uncomfortable", route: "uncomfortable", style: "secondary" }
+          ]
+        },
+        mask: {
+          prompt: "You hear someone coughing. Given your weakened immune system, should you wear a mask?",
+          options: [
+            { label: "yes", route: "mask", style: "primary" },
+            { label: "no", route: "noMask", style: "secondary" }
+          ]
+        },
+        coffee: {
+          prompt: "While you are taking your meal, you",
+          options: [
+            { label: "enjoy the taste of a coffee", route: "goodMeal", style: "primary" },
+            { label: "feel a sudden discomfort", route: "flare", style: "secondary" }
+          ]
+        },
+        friends: {
+          prompt: "When you've been waiting for him for a long time and he still hasn't come back, you'll",
+          options: [
+            { label: "wait patiently", route: "patientFriend", style: "primary" },
+            { label: "left angrily", route: "impatientFriend", style: "secondary" }
+          ]
+        },
+        restart: {
+          prompt: "You can go back to the beginning and try other options",
+          options: [
+            { label: "Let’s GO!", route: "opening", style: "primary" }
+          ]
+        }
+      };
+
+      const stage = document.querySelector("#stage");
+      const opening = document.querySelector("#opening-screen");
+      const cache = document.querySelector("#media-cache");
+      const beginButton = document.querySelector("#begin-button");
+      const beginLabel = beginButton.querySelector("span");
+      const preloadStatus = document.querySelector("#preload-status");
+      const preloadBar = document.querySelector("#preload-bar");
+      const preloadProgress = document.querySelector("#preload-progress");
+      const retryButton = document.querySelector("#retry-button");
+      const choiceOverlay = document.querySelector("#choice-overlay");
+      const choicePrompt = document.querySelector("#choice-prompt");
+      const choiceOptions = document.querySelector("#choice-options");
+      const skipHint = document.querySelector("#skip-hint");
+      const playPrompt = document.querySelector("#play-prompt");
+      const playButton = document.querySelector("#play-button");
+      const readyClips = new Set();
+      const failedClips = new Map();
+      const videos = new Map();
+      let activeVideo = null;
+      let activeScene = null;
+      let transitionTimer = 0;
+
+      function updatePreloadStatus() {
+        const readyCount = readyClips.size;
+        const percent = Math.round((readyCount / clips.length) * 100);
+        preloadProgress.style.transform = `scaleX(${percent / 100})`;
+        preloadBar.setAttribute("aria-valuenow", String(readyCount));
+        retryButton.hidden = failedClips.size === 0;
+        preloadStatus.classList.toggle("is-error", failedClips.size > 0);
+
+        if (failedClips.size > 0) {
+          const names = Array.from(failedClips, ([name, reason]) => `${name} (${reason})`).join(", ");
+          preloadStatus.textContent = `Couldn’t load ${failedClips.size} video${failedClips.size === 1 ? "" : "s"}: ${names}.`;
+          beginLabel.textContent = "Waiting for videos";
+          beginButton.disabled = true;
+          return;
+        }
+
+        if (readyCount === clips.length) {
+          preloadStatus.textContent = "All 14 videos are ready.";
+          beginLabel.textContent = "Begin the film";
+          beginButton.disabled = false;
+          return;
+        }
+
+        preloadStatus.textContent = `Loading all video scenes… ${readyCount} of ${clips.length} ready.`;
+        beginLabel.textContent = "Preparing the film…";
+        beginButton.disabled = true;
+      }
+
+      function markClipReady(clipId) {
+        if (failedClips.has(clipId)) return;
+        readyClips.add(clipId);
+        updatePreloadStatus();
+      }
+
+      function markClipFailed(clipId, video) {
+        if (readyClips.has(clipId)) return;
+        const reason = video.error
+          ? `media error ${video.error.code}${video.error.message ? `: ${video.error.message}` : ""}`
+          : "could not read media";
+        failedClips.set(clipId, reason);
+        updatePreloadStatus();
+      }
+
+      function createPreloaders() {
+        for (const clip of clips) {
+          const video = document.createElement("video");
+          video.className = "film-clip";
+          video.dataset.clipId = clip.id;
+          video.preload = "auto";
+          video.playsInline = true;
+          video.setAttribute("aria-label", "Film scene. Tap or click to skip ahead.");
+          video.addEventListener("canplaythrough", () => markClipReady(clip.id), { once: true });
+          video.addEventListener("error", () => markClipFailed(clip.id, video));
+          video.addEventListener("ended", () => handleSceneEnd(clip.id));
+          video.addEventListener("click", () => skipScene(clip.id));
+          video.src = clip.source;
+          cache.append(video);
+          videos.set(clip.id, video);
+          if (video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) markClipReady(clip.id);
+        }
+        updatePreloadStatus();
+      }
+
+      function retryFailedClips() {
+        for (const clipId of failedClips.keys()) {
+          const video = videos.get(clipId);
+          if (!video) continue;
+          video.load();
+        }
+        failedClips.clear();
+        updatePreloadStatus();
+      }
+
+      function transition() {
+        stage.classList.add("is-transitioning");
+        window.clearTimeout(transitionTimer);
+        transitionTimer = window.setTimeout(() => stage.classList.remove("is-transitioning"), 240);
+      }
+
+      async function playScene(sceneId) {
+        const scene = scenes[sceneId];
+        if (!scene) {
+          showPlaybackError(`Unknown scene: ${sceneId}`);
+          return;
+        }
+        const video = videos.get(scene.clip);
+        if (!video) {
+          showPlaybackError(`Missing video for scene: ${scene.clip}`);
+          return;
+        }
+
+        transition();
+        choiceOverlay.hidden = true;
+        playPrompt.hidden = true;
+        opening.hidden = true;
+        skipHint.hidden = scene.skip === undefined;
+
+        if (activeVideo && activeVideo !== video) {
+          activeVideo.pause();
+          activeVideo.classList.remove("is-active");
+          cache.append(activeVideo);
+        }
+
+        activeScene = sceneId;
+        activeVideo = video;
+        stage.append(video);
+        video.classList.add("is-active");
+        try {
+          video.currentTime = 0;
+        } catch (error) {
+          showPlaybackError(`Couldn’t reset “${scene.clip}”: ${error.message}`);
+          return;
+        }
+
+        try {
+          await video.play();
+        } catch (error) {
+          if (error.name === "NotAllowedError") {
+            playPrompt.hidden = false;
+            return;
+          }
+          showPlaybackError(`Couldn’t play “${scene.clip}”: ${error.message}`);
+        }
+      }
+
+      function showChoice(choiceId) {
+        const choice = choices[choiceId];
+        if (!choice) {
+          showPlaybackError(`Unknown choice: ${choiceId}`);
+          return;
+        }
+
+        if (activeVideo) activeVideo.pause();
+        choicePrompt.textContent = choice.prompt;
+        choiceOptions.replaceChildren();
+        choiceOptions.classList.toggle("is-single", choice.options.length === 1);
+        choiceOverlay.classList.toggle("is-single", choice.options.length === 1);
+
+        for (const option of choice.options) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `choice-option is-${option.style}`;
+          button.textContent = option.label;
+          button.addEventListener("click", () => {
+            if (option.route === "opening") {
+              showOpening();
+            } else {
+              playScene(option.route);
+            }
+          });
+          choiceOptions.append(button);
+        }
+
+        skipHint.hidden = true;
+        playPrompt.hidden = true;
+        choiceOverlay.hidden = false;
+      }
+
+      function showOpening() {
+        transition();
+        if (activeVideo) {
+          activeVideo.pause();
+          activeVideo.classList.remove("is-active");
+          cache.append(activeVideo);
+        }
+        activeVideo = null;
+        activeScene = null;
+        choiceOverlay.hidden = true;
+        playPrompt.hidden = true;
+        skipHint.hidden = true;
+        opening.hidden = false;
+        beginButton.focus({ preventScroll: true });
+      }
+
+      function handleSceneEnd(clipId) {
+        if (!activeScene) return;
+        const scene = scenes[activeScene];
+        if (!scene || scene.clip !== clipId) return;
+        if (scene.next) {
+          playScene(scene.next);
+        } else if (scene.choice) {
+          showChoice(scene.choice);
+        }
+      }
+
+      function skipScene(clipId) {
+        if (!activeVideo || activeVideo.dataset.clipId !== clipId || choiceOverlay.hidden === false) return;
+        const scene = scenes[activeScene];
+        if (!scene) return;
+        if (scene.choice && scene.skip === undefined) {
+          showChoice(scene.choice);
+          return;
+        }
+        if (scene.skip === undefined || !Number.isFinite(activeVideo.duration)) return;
+        const target = activeVideo.currentTime + scene.skip;
+        if (target >= activeVideo.duration) {
+          activeVideo.pause();
+          handleSceneEnd(clipId);
+          return;
+        }
+
+        const canSeek = Array.from({ length: activeVideo.seekable.length }, (_, index) => (
+          target >= activeVideo.seekable.start(index) && target <= activeVideo.seekable.end(index)
+        )).some(Boolean);
+        if (!canSeek) {
+          showPlaybackError("This browser can’t seek within the current clip.");
+          return;
+        }
+        try {
+          activeVideo.currentTime = target;
+        } catch (error) {
+          showPlaybackError(`Couldn’t skip ahead: ${error.message}`);
+        }
+      }
+
+      function showPlaybackError(message) {
+        playPrompt.hidden = false;
+        playButton.textContent = message;
+        playButton.disabled = true;
+        playButton.setAttribute("aria-label", message);
+      }
+
+      beginButton.addEventListener("click", () => playScene("introduction"));
+      retryButton.addEventListener("click", retryFailedClips);
+      playButton.addEventListener("click", async () => {
+        playPrompt.hidden = true;
+        playButton.disabled = false;
+        playButton.textContent = "Tap to play this scene";
+        playButton.removeAttribute("aria-label");
+        if (!activeVideo) return;
+        try {
+          await activeVideo.play();
+        } catch (error) {
+          if (error.name === "NotAllowedError") {
+            playPrompt.hidden = false;
+            return;
+          }
+          showPlaybackError(`Couldn’t play this scene: ${error.message}`);
+        }
+      });
+
+      createPreloaders();
+    </script>
+  </body>
+</html>
